@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sand Sky Atlas · Every society in Gurugram on one map</title>
+<meta name="description" content="Every housing society and RERA-registered project in Gurugram on one night map. Filter by type, budget and what is nearby, then ask Sand Sky Estates for today's price.">
+<meta name="theme-color" content="#0b0b0c">
+<meta property="og:title" content="Sand Sky Atlas · Gurugram on one map">
+<meta property="og:description" content="Every housing society and RERA-registered project in Gurugram. Filter, shortlist and ask Sand Sky Estates.">
+<link rel="icon" href="img/logo_mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+<div id="map" aria-label="Map of Gurugram societies"></div>
+
+<!-- top bar -->
+<div class="topbar" id="topbar">
+  <span class="pill brand-pill"><img src="img/logo_mark.png" alt="" width="18" height="18">Sand Sky Atlas</span>
+  <button class="pill" id="btn-tour" type="button">How it works</button>
+  <button class="pill" id="btn-picks" type="button" aria-pressed="false">Sand Sky picks</button>
+  <button class="pill" id="btn-panels" type="button">Hide panels</button>
+  <a class="pill pill-gold" id="btn-talk" target="_blank" rel="noopener">Talk to an advisor</a>
+</div>
+
+<!-- left panel: filters + results -->
+<aside class="panel" id="panel" aria-label="Filters and results">
+  <button class="sheet-grip" id="grip" type="button" aria-label="Expand or collapse the panel"><span></span></button>
+  <div class="panel-scroll" id="panel-scroll">
+    <header class="brand">
+      <img src="img/logo_mark.png" alt="" width="34" height="34">
+      <div>
+        <div class="eyebrow">Sand Sky Atlas · <span class="gold">Gurugram</span></div>
+        <h1>Find the address that fits.</h1>
+      </div>
+    </header>
+
+    <div class="search">
+      <input id="q" type="search" placeholder="Search a society, developer or sector" autocomplete="off" aria-label="Search societies">
+      <kbd>/</kbd>
+    </div>
+
+    <section>
+      <div class="label">Type</div>
+      <div class="chips" id="kinds">
+        <button class="chip" data-kind="apartment" type="button">Apartments</button>
+        <button class="chip" data-kind="plots" type="button">Plots, floors and villas</button>
+        <button class="chip" data-kind="society" type="button">Other societies</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="label">Stage</div>
+      <div class="seg" id="status">
+        <button data-status="any" class="on" type="button">Any</button>
+        <button data-status="built" type="button">Built</button>
+        <button data-status="under_construction" type="button">Under construction</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="label">Budget <span class="val" id="budget-val">Any</span></div>
+      <input type="range" id="budget" min="0" max="11" step="1" value="11" aria-label="Maximum budget">
+      <div class="hint">Starting prices are shown for Sand Sky advised projects. For every other society, ask us for today's price.</div>
+    </section>
+
+    <section>
+      <div class="label">Home size (carpet) <span class="val" id="size-val">Any</span></div>
+      <input type="range" id="size" min="0" max="10" step="1" value="0" aria-label="Minimum carpet area">
+      <div class="hint">Uses the carpet areas promoters filed with Haryana RERA.</div>
+    </section>
+
+    <section>
+      <div class="label">Nearby</div>
+      <div class="chips" id="near">
+        <button class="chip" data-near="park" type="button">Park <i>500 m</i></button>
+        <button class="chip" data-near="metro" type="button">Metro <i>1.5 km</i></button>
+        <button class="chip" data-near="school" type="button">School <i>1 km</i></button>
+        <button class="chip" data-near="hospital" type="button">Hospital <i>2 km</i></button>
+        <button class="chip" data-near="mall" type="button">Mall or supermarket <i>1.5 km</i></button>
+      </div>
+    </section>
+
+    <section class="checks">
+      <label><input type="checkbox" id="rera"> RERA registered only</label>
+      <label><input type="checkbox" id="exact"> Exact position on the map only</label>
+    </section>
+
+    <section>
+      <div class="label">My shortlist <span class="val" id="list-count">empty</span></div>
+      <div class="row">
+        <label class="inline"><input type="checkbox" id="only-list"> Show only my shortlist</label>
+        <button class="link" id="share-list" type="button">Share</button>
+        <button class="link" id="send-list" type="button">Send to Sand Sky</button>
+      </div>
+    </section>
+
+    <section class="count">
+      <div class="label">Matching societies</div>
+      <div class="big" id="count">0</div>
+      <div class="hint" id="count-note"></div>
+      <button class="link" id="reset" type="button">Clear all filters</button>
+    </section>
+
+    <section>
+      <div class="label">Results
+        <select id="sort" aria-label="Sort results">
+          <option value="best">Sand Sky picks first</option>
+          <option value="score">Location score</option>
+          <option value="price">Price, low to high</option>
+          <option value="name">Name</option>
+        </select>
+      </div>
+      <ul class="results" id="results"></ul>
+      <button class="more" id="more" type="button">Show more</button>
+    </section>
+
+    <section class="downloads">
+      <button class="link" id="csv" type="button">Download these results (CSV)</button>
+    </section>
+
+    <footer class="fine" id="fine"></footer>
+  </div>
+</aside>
+
+<!-- right panel: one society -->
+<aside class="card" id="card" hidden aria-label="Society details"></aside>
+
+<!-- map controls -->
+<div class="controls">
+  <button id="c-home" type="button" title="Whole city" aria-label="Show the whole city">⌂</button>
+  <button id="c-3d" type="button" title="Switch between flat and 3D" aria-label="Switch between flat and 3D">3D</button>
+  <button id="c-in" type="button" aria-label="Zoom in">+</button>
+  <button id="c-out" type="button" aria-label="Zoom out">−</button>
+</div>
+
+<div class="legend" id="legend">
+  <span><i class="dot match"></i>Matches</span>
+  <span><i class="dot pick"></i>Sand Sky pick</span>
+  <span><i class="dot ring"></i>Sector-level position</span>
+  <span><i class="dot dim"></i>Does not match</span>
+</div>
+
+<!-- mobile bottom bar -->
+<div class="mbar" id="mbar">
+  <button id="m-filters" type="button">Filters and list · <b id="m-count">0</b></button>
+  <a id="m-talk" target="_blank" rel="noopener">WhatsApp us</a>
+</div>
+
+<!-- intro -->
+<div class="intro" id="intro" hidden>
+  <div class="intro-box" role="dialog" aria-modal="true" aria-labelledby="intro-h">
+    <div class="steps" id="intro-steps"></div>
+    <h2 id="intro-h"></h2>
+    <p id="intro-p"></p>
+    <div class="intro-actions">
+      <button class="link" id="intro-skip" type="button">Skip</button>
+      <button class="pill pill-gold" id="intro-next" type="button">Next</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
