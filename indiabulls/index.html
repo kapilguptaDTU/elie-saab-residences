@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indiabulls Estate &amp; Club · Bottle 3D</title>
+<style>
+html,body{margin:0;height:100%;background:#5f5352;overflow:hidden;font-family:system-ui,sans-serif}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#eee;font-size:15px;letter-spacing:.08em;background:#5f5352;transition:opacity .6s}
+#load.done{opacity:0;pointer-events:none}
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<div id="load">Loading 3D…</div>
+<script type="module">
+import { Application } from './runtime.js';
+const app = new Application(document.getElementById('c'));
+window.app = app;
+
+const logo = new Image();
+const logoReady = new Promise(r => { logo.onload = r; });
+logo.src = './logo.png';
+
+await Promise.all([app.load('./scene.splinecode'), logoReady]);
+
+// Replace the "water" mark on every label texture with the Indiabulls logo
+const done = new Set(), jobs = [];
+app._scene.traverse(o => {
+  if (!o.isMesh || !/^wrapper/.test(o.name)) return;
+  const mats = Array.isArray(o.material) ? o.material : [o.material];
+  for (const m of mats) {
+    const u = m.uniforms && m.uniforms.nodeU2; const t = u && u.value;
+    if (!t || !t.image || !t.image.width || done.has(t.uuid)) continue;
+    done.add(t.uuid);
+    const im = t.image, W = im.width, H = im.height;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+    // label background colour, sampled just left of the old mark
+    const s = g.getImageData(125, 120, 10, 60).data; let c = [0, 0, 0], n = 0;
+    for (let i = 0; i < s.length; i += 4) { c[0] += s[i]; c[1] += s[i + 1]; c[2] += s[i + 2]; n++; }
+    g.fillStyle = `rgb(${c.map(v => Math.round(v / n)).join(',')})`;
+    g.fillRect(122, 180, 590, 260);           // cover "water" + "PACKAGED DRINKING WATER"
+    const lw = 430, lh = lw * logo.height / logo.width;
+    g.drawImage(logo, 470 - lw / 2, 300 - lh / 2, lw, lh);
+    // write the new pixels into the same image element the scene already uses
+    jobs.push(new Promise(res => { im.onload = () => { t.needsUpdate = true; res(); }; im.src = cv.toDataURL('image/png'); }));
+  }
+});
+await Promise.all(jobs);
+window.labelsDone = done.size;
+document.getElementById('load').classList.add('done');
+</script>
+</body></html>
